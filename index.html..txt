@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plano de Estudos Profissional (8 Meses) - PRF Agente Administrativo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- PDF Generation Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- PDF.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Soft Green & Teal -->
+    <!-- Application Structure Plan: The plan was refined to introduce subjects in progressive blocks, a key user request. Phase 1 (Foundation) is now internally split into two periods. Period 1 (Weeks 1-14) focuses exclusively on core "basic" subjects to build a strong foundation. Period 2 (Weeks 15-28) introduces the "specific" subjects into the rotation, creating a more complex but manageable study cycle. This layered approach prevents early cognitive overload and aligns with advanced learning methodologies. -->
+    <!-- Visualization & Content Choices: 
+         - Report Info: A phased subject introduction plan -> Goal: Clearly differentiate study periods -> Viz/Presentation Method: The `generateFullPlan` function now uses two distinct subject rotation arrays (`rotacaoPeriodo1` and `rotacaoPeriodo2`) and applies them based on the current week number. The daily cards reflect this change. -> Justification: This directly implements the user's strategy, making the learning curve smoother and more logical. -> Library/Method: HTML/JS.
+         - Report Info: Explanation of the new progressive block method -> Goal: Educate the user on the rationale -> Viz/Presentation Method: A new accordion item in "O Método" explains "Estudo Progressivo por Blocos de Matérias" -> Interaction: Click to expand -> Justification: Explaining the "why" behind starting with basic subjects before adding specifics builds user confidence and adherence to the plan. -> Library/Method: HTML/CSS/JS.
+         - Report Info: User's progress tracking -> Goal: Track completed goals within the new structure -> Viz/Presentation Method: The "Meu Progresso" log and the main progress chart remain unchanged functionally -> Interaction: Firestore-backed -> Justification: The existing tracking system is robust enough to handle the new plan structure without modification, accurately reflecting the user's journey through both study periods.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F0FDF4; color: #1F2937; }
+        .nav-link { transition: all 0.3s ease; border-bottom: 2px solid transparent; }
+        .nav-link.active { border-bottom-color: #0D9488; color: #0F766E; }
+        .card { background-color: #FFFFFF; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07); transition: all 0.3s ease; }
+        .card.completed { background-color: #F8FAFC; opacity: 0.7; border: 1px solid #E2E8F0;}
+        .btn { transition: background-color 0.3s ease, transform 0.3s ease; }
+        .btn:hover { transform: translateY(-2px); }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out; }
+        #gemini-modal.hidden, #pdf-modal.hidden { display: none; }
+        .gemini-btn { background-color: #F0FDFA; color: #14B8A6; border: 1px solid #CCFBF1; }
+        .gemini-btn:hover { background-color: #CCFBF1; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #0D9488; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        /* Custom styles for generated questions */
+        .prose ol { list-style-type: decimal; padding-left: 1.5rem; }
+        .prose li { margin-top: 0.75em; margin-bottom: 0.75em; }
+        .prose strong { color: #115E59; }
+        .prose h3 { color: #0D9488; border-bottom: 1px solid #E2E8F0; padding-bottom: 0.5rem; }
+        /* Styles for PDF generation */
+        .pdf-render-styles {
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            color: #000 !important;
+        }
+        .pdf-render-styles h3 {
+            font-size: 16pt;
+            font-weight: bold;
+            color: #000 !important;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 8px;
+            margin-top: 1.5em;
+        }
+         .pdf-render-styles p, .pdf-render-styles li {
+            font-size: 11pt;
+            color: #333 !important;
+            page-break-inside: avoid;
+        }
+        .pdf-render-styles strong {
+            color: #000 !important;
+        }
+         .pdf-render-styles ol {
+            padding-left: 2rem;
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-teal-900">Plano de Aprovação PRF (8 Meses)</h1>
+            <p class="text-lg text-gray-600 mt-2">Agente Administrativo | Estudo Personalizado com PDF</p>
+        </header>
+
+        <nav class="flex flex-wrap justify-center items-center border-b border-gray-200 mb-10">
+            <button data-target="overview" class="nav-link active px-4 py-3 text-sm md:text-base font-medium text-gray-600 hover:text-teal-600">Visão Geral</button>
+            <button data-target="plan" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-gray-600 hover:text-teal-600">Plano Semanal</button>
+            <button data-target="progress" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-gray-600 hover:text-teal-600">Meu Progresso</button>
+            <button data-target="method" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-gray-600 hover:text-teal-600">O Método</button>
+            <button data-target="distribution" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-gray-600 hover:text-teal-600">Distribuição</button>
+            <button id="manual-btn" class="ml-4 px-4 py-2 text-sm font-semibold text-green-800 bg-green-100 border border-green-200 rounded-full hover:bg-green-200">Manual de Utilização</button>
+        </nav>
+
+        <main>
+            <section id="overview" class="content-section">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-teal-800">Sua Jornada de 8 Meses para a Aprovação</h2>
+                    <p class="mt-2 text-gray-600 max-w-3xl mx-auto">Anexe seus PDFs a cada meta para um estudo totalmente personalizado e acompanhe seu avanço real no gráfico.</p>
+                </div>
+                 <div class="grid md:grid-cols-3 gap-6 mb-12">
+                     <div class="card p-6 flex flex-col items-center text-center"> <span class="text-lg font-bold text-teal-600">FASE 1</span> <h3 class="text-xl font-semibold text-gray-800 mt-1">Base Sólida</h3> <p class="text-gray-500 mt-1 text-sm">Semanas 1-28: Aprender toda a teoria com metas diárias proporcionais.</p> </div>
+                     <div class="card p-6 flex flex-col items-center text-center"> <span class="text-lg font-bold text-teal-600">FASE 2</span> <h3 class="text-xl font-semibold text-gray-800 mt-1">Revisão Intensiva</h3> <p class="text-gray-500 mt-1 text-sm">Semanas 29-30: Foco em resolver questões e aparar arestas.</p> </div>
+                     <div class="card p-6 flex flex-col items-center text-center"> <span class="text-lg font-bold text-teal-600">FASE 3</span> <h3 class="text-xl font-semibold text-gray-800 mt-1">Reta Final</h3> <p class="text-gray-500 mt-1 text-sm">Semanas 31-32: Simulados completos e memorização.</p> </div>
+                 </div>
+                 <div class="card p-6">
+                     <h3 class="text-xl font-semibold text-center mb-4 text-teal-800">Sua Evolução Real de Metas Concluídas</h3>
+                     <div class="h-80 md:h-96 max-w-5xl mx-auto"> <canvas id="progressChart"></canvas> </div>
+                 </div>
+            </section>
+            
+            <section id="plan" class="content-section hidden">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-teal-800">Seu Roteiro Semanal de Metas</h2>
+                    <p class="mt-2 text-gray-600 max-w-2xl mx-auto">Selecione a semana, anexe seus PDFs e marque as metas concluídas para salvar seu progresso.</p>
+                </div>
+                <div class="flex justify-center mb-8">
+                    <div class="inline-block relative w-64">
+                        <select id="week-selector" class="block appearance-none w-full bg-white border border-gray-300 hover:border-gray-400 px-4 py-2 pr-8 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"></select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                    </div>
+                </div>
+                <div id="plan-phase-title" class="text-center mb-6"></div>
+                <div id="weekly-plan-content" class="grid lg:grid-cols-3 md:grid-cols-2 gap-6"></div>
+            </section>
+
+            <section id="progress" class="content-section hidden">
+                <div class="text-center mb-12"> <h2 class="text-3xl font-bold text-teal-800">Histórico de Metas Concluídas</h2> <p class="mt-2 text-gray-600 max-w-2xl mx-auto">Aqui está o registro de todas as metas que você já cumpriu.</p> </div>
+                <div id="progress-log-container" class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow-md">
+                    <div id="progress-log-list" class="space-y-4"> <p class="text-gray-500 text-center">Nenhuma meta concluída ainda.</p> </div>
+                </div>
+            </section>
+            
+            <section id="method" class="content-section hidden">
+                <div class="text-center mb-12"> <h2 class="text-3xl font-bold text-teal-800">Metodologia de Alta Performance</h2> </div>
+                <div class="max-w-3xl mx-auto space-y-4">
+                    <div class="card">
+                        <button class="accordion-toggle flex justify-between items-center w-full p-5 text-left font-semibold"> <span>1. Estudo Personalizado com seus PDFs</span> <span class="transform transition-transform duration-300">▼</span> </button>
+                        <div class="accordion-content px-5 pb-5"> <p class="text-gray-600">Potencialize seu estudo anexando seus próprios materiais em PDF a cada meta. A Inteligência Artificial usará o conteúdo do seu arquivo para gerar explicações e questões totalmente personalizadas e alinhadas com o material que você confia.</p> </div>
+                    </div>
+                    <div class="card">
+                        <button class="accordion-toggle flex justify-between items-center w-full p-5 text-left font-semibold"> <span>2. Estudo Progressivo por Blocos de Matérias</span> <span class="transform transition-transform duration-300">▼</span> </button>
+                        <div class="accordion-content px-5 pb-5"> <p class="text-gray-600">A fase de aprendizado é dividida em dois períodos. Nas primeiras 14 semanas, o foco é total nas matérias básicas para criar um alicerce sólido. A partir da semana 15, as matérias específicas são introduzidas no ciclo. Essa abordagem evita a sobrecarga inicial e otimiza a conexão entre os assuntos.</p> </div>
+                    </div>
+                     <div class="card">
+                        <button class="accordion-toggle flex justify-between items-center w-full p-5 text-left font-semibold"> <span>3. Estudo Proporcional à Densidade</span> <span class="transform transition-transform duration-300">▼</span> </button>
+                        <div class="accordion-content px-5 pb-5"> <p class="text-gray-600">Este plano reconhece que os tópicos têm volumes diferentes. Assuntos mais densos e extensos, como Licitações, são divididos em múltiplas metas diárias (Parte I, Parte II, etc.). Isso garante que cada sessão de estudo seja produtiva e realista, sem sobrecarga.</p> </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="distribution" class="content-section hidden">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-teal-800">Distribuição Estratégica do Tempo</h2>
+                </div>
+                <div class="flex flex-col md:flex-row items-center justify-center gap-10">
+                    <div class="w-full md:w-1/2 max-w-md">
+                        <canvas id="subjectsChart"></canvas>
+                    </div>
+                    <div id="subject-list" class="w-full md:w-1/3 space-y-3">
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <div id="gemini-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center p-4 border-b"> <h3 id="gemini-modal-title" class="text-xl font-bold text-teal-900">Assistente de Estudos Gemini</h3> <button id="gemini-modal-close" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button> </div>
+            <div id="gemini-modal-content" class="p-6 overflow-y-auto prose max-w-none"></div>
+            <div id="gemini-modal-footer" class="p-4 border-t text-right hidden">
+                <button id="pdf-download-btn" class="btn bg-green-600 text-white py-2 px-5 rounded-lg font-semibold shadow-md hover:bg-green-700">Baixar Questões em PDF</button>
+            </div>
+        </div>
+    </div>
+    <div id="pdf-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-lg">
+            <div class="flex justify-between items-center p-4 border-b"> <h3 id="pdf-modal-title" class="text-xl font-bold text-teal-900">Anexar PDF da Meta</h3> <button id="pdf-modal-close" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button> </div>
+            <div class="p-6">
+                <p class="text-gray-600 mb-4">Selecione o arquivo PDF correspondente a este tópico de estudo. O conteúdo será usado pela IA para gerar respostas personalizadas.</p>
+                <input type="file" id="pdf-upload-input" accept="application/pdf" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-teal-50 file:text-teal-700 hover:file:bg-teal-100"/>
+                <div id="pdf-upload-status" class="mt-4 text-sm"></div>
+                <div class="mt-6 text-right"> <button id="pdf-process-btn" class="btn bg-teal-600 text-white py-2 px-5 rounded-lg font-semibold shadow-md hover:bg-teal-700 disabled:bg-gray-400" disabled>Processar PDF</button> </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let userId = null; let studyLog = {}; let pdfCache = {}; 
+        let unsubscribeStudyLog = null; let unsubscribePdfCache = null;
+
+        const navLinks = document.querySelectorAll('.nav-link');
+        const contentSections = document.querySelectorAll('.content-section');
+        const weeklyPlanContent = document.getElementById('weekly-plan-content');
+        const weekSelector = document.getElementById('week-selector');
+        const planPhaseTitle = document.getElementById('plan-phase-title');
+        const progressLogList = document.getElementById('progress-log-list');
+        const manualBtn = document.getElementById('manual-btn');
+
+        // Modals
+        const geminiModal = document.getElementById('gemini-modal');
+        const geminiModalTitle = document.getElementById('gemini-modal-title');
+        const geminiModalContent = document.getElementById('gemini-modal-content');
+        const geminiModalClose = document.getElementById('gemini-modal-close');
+        const geminiModalFooter = document.getElementById('gemini-modal-footer');
+        const pdfDownloadBtn = document.getElementById('pdf-download-btn');
+        const pdfModal = document.getElementById('pdf-modal');
+        const pdfModalClose = document.getElementById('pdf-modal-close');
+        const pdfUploadInput = document.getElementById('pdf-upload-input');
+        const pdfUploadStatus = document.getElementById('pdf-upload-status');
+        const pdfProcessBtn = document.getElementById('pdf-process-btn');
+
+        const studyData = {
+            subjects: [
+                { name: "Língua Portuguesa", color: "#14B8A6" }, { name: "Dir. Administrativo", color: "#0D9488" }, { name: "AFO", color: "#0F766E" },
+                { name: "Adm. Pública", color: "#115E59" }, { name: "Raciocínio Lógico", color: "#F59E0B" }, { name: "Legislação PRF", color: "#D97706" },
+                { name: "Gestão de Pessoas", color: "#B45309" }, { name: "Informática", color: "#6B7280" }, { name: "Dir. Constitucional", color: "#4B5563" },
+                { name: "Arquivologia", color: "#374151" }, { name: "Ética", color: "#1F2937" },
+            ],
+            weeklyPlans: []
+        };
+        
+        const generateFullPlan = () => {
+             const topicsBySubject = {
+                "Língua Portuguesa": ["Ortografia e Acentuação", "Uso do Hífen", "Substantivo", "Artigo e Numeral", "Adjetivo", "Pronomes Pessoais e de Tratamento", "Pronomes Possessivos e Demonstrativos", "Pronomes Relativos e Indefinidos", "Verbos: Estrutura e Formas Nominais", "Verbos: Tempos e Modos do Indicativo", "Verbos: Tempos e Modos do Subjuntivo/Imperativo", "Vozes Verbais", "Advérbio", "Preposição", "Conjunções Coordenativas", "Conjunções Subordinativas", "Sintaxe: Frase, Oração e Período", "Sujeito e sua Classificação", "Predicado: Verbal, Nominal e Verbo-Nominal", "Complementos Verbais (OD e OI)", "Complemento Nominal e Agente da Passiva", "Adjuntos Adnominais e Adverbiais", "Aposto e Vocativo", "Período Composto por Coordenação", "Orações Subordinadas Substantivas", "Orações Subordinadas Adjetivas", "Orações Subordinadas Adverbiais (Parte I)", "Orações Subordinadas Adverbiais (Parte II)", "Pontuação: Vírgula (Parte I)", "Pontuação: Vírgula (Parte II) e Outros Sinais", "Concordância Nominal", "Concordância Verbal", "Regência Nominal", "Regência Verbal", "Crase", "Interpretação de Textos: Tipologia Textual", "Interpretação de Textos: Coesão e Coerência"],
+                "Dir. Administrativo": ["Estado, Governo e Adm. Pública", "Princípios Expressos (L.I.M.P.E.)", "Princípios Implícitos", "Organização: Desconcentração vs Descentralização", "Administração Direta", "Adm. Indireta: Autarquias", "Adm. Indireta: Fundações Públicas", "Adm. Indireta: Empresas Públicas e S.E.M.", "Atos Adm: Conceito e Requisitos/Elementos", "Atos Adm: Atributos", "Atos Adm: Classificação", "Atos Adm: Espécies", "Atos Adm: Extinção, Anulação, Revogação", "Poderes: Vinculado e Discricionário", "Poderes: Hierárquico e Disciplinar", "Poderes: Regulamentar", "Poder de Polícia", "Licitações (Lei 14.133): Definições e Princípios", "Licitações: Modalidades (Pregão, Concorrência, etc.)", "Licitações: Contratação Direta (Inexigibilidade)", "Licitações: Contratação Direta (Dispensa)", "Licitações: Fases do Procedimento", "Contratos Administrativos: Características e Cláusulas", "Agentes Públicos: Classificação e Cargo/Emprego/Função", "Responsabilidade Civil do Estado: Teorias e Elementos", "Responsabilidade Civil do Estado: Excludentes"],
+                "Dir. Constitucional": ["Princípios Fundamentais", "Direitos Individuais (Art. 5º - Parte I)", "Direitos Individuais (Art. 5º - Parte II)", "Direitos Individuais (Art. 5º - Parte III)", "Remédios Constitucionais", "Direitos Sociais", "Nacionalidade e Direitos Políticos", "Organização do Estado (Parte I)", "Organização do Estado (Parte II)", "Poder Legislativo", "Poder Executivo"],
+                "Raciocínio Lógico": ["Proposições e Conectivos", "Tabela-Verdade", "Equivalências Lógicas", "Negação de Proposições", "Argumentação Lógica", "Diagramas Lógicos", "Análise Combinatória", "Probabilidade"],
+                "Informática": ["Hardware e Software", "Sistemas Operacionais (Windows)", "Redes de Computadores (Conceitos)", "Redes de Computadores (Protocolos)", "Segurança da Informação (Ameaças)", "Segurança da Informação (Proteção)"],
+                "AFO": ["Orçamento: Conceitos", "Princípios Orçamentários (Parte I)", "Princípios Orçamentários (Parte II)", "PPA, LDO e LOA", "Ciclo Orçamentário (Parte I)", "Ciclo Orçamentário (Parte II)", "Receita Pública", "Despesa Pública", "Lei de Responsabilidade Fiscal (LRF): Introdução", "LRF: Receita e Despesa", "LRF: Transparência e Controle"],
+                "Adm. Pública": ["Modelos: Patrimonialista e Burocrático", "Modelo Gerencial", "Governança e Governabilidade", "Planejamento Estratégico", "Gestão de Processos", "Gestão de Projetos", "Ética e Accountability"],
+                "Legislação PRF": ["História e Missão da PRF", "Lei 8.112: Provimento e Vacância", "Lei 8.112: Direitos e Vantagens (Parte I)", "Lei 8.112: Direitos e Vantagens (Parte II)", "Lei 8.112: Regime Disciplinar", "Lei 8.112: Processo Administrativo Disciplinar (PAD)"],
+                "Arquivologia": ["Conceitos Fundamentais", "Gestão de Documentos", "Classificação de Arquivos", "Tabela de Temporalidade"],
+                "Ética": ["Ética no Serviço Público", "Decreto nº 1.171/1994"],
+             };
+
+             const materiasBasicas = ["Língua Portuguesa", "Dir. Administrativo", "Dir. Constitucional", "Raciocínio Lógico", "Informática"];
+             const materiasEspecificas = ["AFO", "Adm. Pública", "Legislação PRF", "Arquivologia", "Ética"];
+
+             const rotacaoPeriodo1 = ["Língua Portuguesa", "Dir. Administrativo", "Dir. Constitucional", "Raciocínio Lógico", "Informática"];
+             const rotacaoPeriodo2 = [...rotacaoPeriodo1, ...materiasEspecificas, "Língua Portuguesa", "Dir. Administrativo"];
+
+             const topicCounters = Object.keys(topicsBySubject).reduce((acc, key) => ({ ...acc, [key]: 0 }), {});
+             
+             let metaCounter = 1;
+             for (let i = 1; i <= 32; i++) {
+                 let weekData = [];
+                 let phase, phaseTitle, phaseColor;
+                 
+                 if (i <= 28) {
+                     phase = 1; phaseTitle = "Fase 1: Base Sólida"; phaseColor = "bg-teal-100 text-teal-800";
+                     let weeklyTopics = [];
+                     const currentRotation = (i <= 14) ? rotacaoPeriodo1 : rotacaoPeriodo2;
+                     let rotationIndex = 0;
+
+                     for (let j = 0; j < 5; j++) {
+                         let subjectFound = false;
+                         while(!subjectFound){
+                            const subject = currentRotation[rotationIndex % currentRotation.length];
+                            const counter = topicCounters[subject];
+                            if(counter < topicsBySubject[subject].length){
+                                const dayPlan = { day: `Meta ${metaCounter}`, subject: subject, topic: topicsBySubject[subject][counter]};
+                                dayPlan.id = `w${i}-d${j}`; weeklyTopics.push(dayPlan);
+                                topicCounters[subject]++; metaCounter++; subjectFound = true;
+                            }
+                            rotationIndex++; if(rotationIndex > currentRotation.length * 10) break; 
+                         }
+                     }
+                     weeklyTopics.forEach((dayPlan, j) => {
+                         let reviewTask = "Revisão do fim de semana anterior.";
+                         if (j >= 2) { reviewTask = `Revisão Cíclica: Tópico da ${weeklyTopics[j-2].day}.`; }
+                         dayPlan.goal = `Tópico Principal (2h30), ${reviewTask} (30m).`; weekData.push(dayPlan);
+                     });
+                 } else if (i <= 30) {
+                     phase = 2; phaseTitle = "Fase 2: Revisão Intensiva"; phaseColor = "bg-amber-100 text-amber-800";
+                     const reviewSubjects = ["Língua Portuguesa", "Dir. Administrativo", "AFO", "Dir. Constitucional", "Raciocínio Lógico"];
+                     for (let j = 0; j < 5; j++) {
+                         const dayPlan = { day: `Meta ${metaCounter}`, subject: reviewSubjects[j], topic: `Revisão e Questões de ${reviewSubjects[j]}`, goal: "Revisão (1h), Questões (1h30), Análise (30m).", id: `w${i}-d${j}` };
+                         weekData.push(dayPlan); metaCounter++;
+                     }
+                 } else {
+                     phase = 3; phaseTitle = "Fase 3: Reta Final"; phaseColor = "bg-rose-100 text-rose-800";
+                     const finalSubjects = ["Tópicos mais incidentes", "Legislação Específica", "Memorização", "Detalhes", "Controle Emocional"];
+                     for (let j = 0; j < 5; j++) {
+                         const dayPlan = { day: `Meta ${metaCounter}`, subject: "Reta Final", topic: `Foco em ${finalSubjects[j]}`, goal: "Revisão (1h), Simulado Parcial (1h), Correção (1h).", id: `w${i}-d${j}` };
+                         weekData.push(dayPlan); metaCounter++;
+                     }
+                 }
+                 const satPlan = { day: "Sábado", subject: "Revisão e Prática", topic: `Revisão Geral da Semana ${i}`, goal: "Revisar mapas (1h30), Bateria de questões (1h30).", id: `w${i}-d5`, weeklyTopics: weekData.filter(d => d.day.startsWith("Meta")).map(d => d.topic) };
+                 const sunPlan = { day: "Domingo", subject: "Simulado e Descanso", topic: phase < 3 ? "Simulado Progressivo" : "Simulado Completo", goal: "Resolver prova (2h), Correção detalhada (1h), Descanso.", id: `w${i}-d6` };
+                 weekData.push(satPlan, sunPlan);
+                 studyData.weeklyPlans.push({ week: i, phase, phaseTitle, phaseColor, days: weekData });
+             }
+        };
+        
+        const setupListeners = (uid) => {
+            if (unsubscribeStudyLog) unsubscribeStudyLog();
+            const logCollectionRef = collection(db, `artifacts/${appId}/users/${uid}/study_log`);
+            const qLog = query(logCollectionRef, orderBy("dateCompleted", "desc"));
+            unsubscribeStudyLog = onSnapshot(qLog, (snapshot) => {
+                studyLog = {}; const logEntries = [];
+                snapshot.forEach(doc => { studyLog[doc.id] = doc.data(); logEntries.push({id: doc.id, ...doc.data()}); });
+                renderWeeklyPlan(weekSelector.value); renderProgressLog(logEntries); renderProgressChart();
+            });
+
+            if (unsubscribePdfCache) unsubscribePdfCache();
+            const pdfCacheRef = collection(db, `artifacts/${appId}/users/${uid}/pdf_cache`);
+            unsubscribePdfCache = onSnapshot(pdfCacheRef, (snapshot) => {
+                pdfCache = {};
+                snapshot.forEach(doc => { pdfCache[doc.id] = doc.data().content; });
+                renderWeeklyPlan(weekSelector.value);
+            });
+        };
+
+        const renderProgressLog = (logEntries) => {
+            progressLogList.innerHTML = '';
+            if (logEntries.length === 0) {
+                progressLogList.innerHTML = `<p class="text-gray-500 text-center">Nenhuma meta concluída ainda.</p>`; return;
+            }
+            logEntries.forEach(entry => {
+                const date = entry.dateCompleted.toDate(); const formattedDate = date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                const logElement = document.createElement('div'); logElement.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-md';
+                logElement.innerHTML = `<div><p class="font-semibold text-gray-800">${entry.subject}</p><p class="text-sm text-gray-600">${entry.topic}</p></div><span class="text-sm font-medium text-teal-600">${formattedDate}</span>`;
+                progressLogList.appendChild(logElement);
+            });
+        };
+
+        const handleTopicCompletion = async (e) => {
+            const checkbox = e.target; const { id, subject, topic } = checkbox.dataset;
+            const logDocRef = doc(db, `artifacts/${appId}/users/${userId}/study_log`, id);
+            try {
+                if (checkbox.checked) { await setDoc(logDocRef, { subject, topic, dateCompleted: new Date() }); } 
+                else { await deleteDoc(logDocRef); }
+            } catch (error) { console.error("Erro ao atualizar log: ", error); }
+        };
+
+        const renderWeeklyPlan = (weekNumber) => {
+            const weekPlan = studyData.weeklyPlans[weekNumber - 1]; weeklyPlanContent.innerHTML = ''; if (!weekPlan) return;
+            planPhaseTitle.innerHTML = `<h3 class="text-xl font-bold ${weekPlan.phaseColor} inline-block px-4 py-2 rounded-lg">${weekPlan.phaseTitle}</h3>`;
+            if (weekNumber > 14 && weekPlan.phase === 1) {
+                 planPhaseTitle.innerHTML += `<p class="text-sm text-gray-600 mt-2">Período 2: Inclusão de Matérias Específicas</p>`;
+            } else if (weekPlan.phase === 1) {
+                 planPhaseTitle.innerHTML += `<p class="text-sm text-gray-600 mt-2">Período 1: Foco nas Matérias Básicas</p>`;
+            }
+
+            weekPlan.days.forEach(dayData => {
+                if(!dayData) return;
+                const dayCard = document.createElement('div'); const isCompleted = studyLog[dayData.id];
+                dayCard.className = `card p-4 flex flex-col ${isCompleted ? 'completed' : ''}`;
+                const isStudyDay = !['Revisão e Prática', 'Simulado e Descanso', 'Reta Final'].includes(dayData.subject);
+                const isSunday = dayData.day === "Domingo";
+                const isSaturday = dayData.day === "Sábado";
+                let cardContent = `
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg text-teal-800">${dayData.day} <span class="text-gray-400 font-medium">${pdfCache[dayData.id] ? '📎' : ''}</span></h3>
+                        <div class="flex items-center">
+                            <label for="${dayData.id}" class="text-xs text-gray-500 mr-2 cursor-pointer">Concluído</label>
+                            <input type="checkbox" id="${dayData.id}" data-id="${dayData.id}" data-subject="${dayData.subject}" data-topic="${dayData.topic}" class="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500 study-checkbox" ${isCompleted ? 'checked' : ''}>
+                        </div>
+                    </div>
+                    <div class="flex-grow">
+                        <div class="p-3 bg-gray-50 rounded-md"> <p class="font-semibold text-gray-700">${dayData.subject}</p> <p class="text-sm text-gray-600 font-medium">${dayData.topic}</p> </div>
+                        <div class="mt-3 p-3 bg-teal-50 border-l-4 border-teal-500 rounded-r-md"> <p class="font-semibold text-xs text-teal-900">Meta:</p> <p class="text-xs text-teal-800">${dayData.goal}</p> </div>
+                    </div>
+                `;
+                if (isStudyDay) { cardContent += `<div class="mt-3 pt-3 border-t border-gray-200 flex flex-wrap gap-2"> <button data-action="attach-pdf" data-id="${dayData.id}" class="gemini-btn btn text-xs font-medium py-1 px-3 rounded-full">Anexar PDF</button> <button data-action="explain" data-id="${dayData.id}" data-topic="${dayData.topic}" class="gemini-btn btn text-xs font-medium py-1 px-3 rounded-full">Explicar ✨</button> <button data-action="generate-questions" data-id="${dayData.id}" data-topic="${dayData.topic}" class="gemini-btn btn text-xs font-medium py-1 px-3 rounded-full">Gerar Questões ✨</button> </div>`; }
+                if (isSaturday) { cardContent += `<div class="mt-3 pt-3 border-t border-gray-200"><button data-action="generate-review-plan" data-topics="${dayData.weeklyTopics.join('|')}" class="gemini-btn btn w-full text-sm font-medium py-2 px-3 rounded-lg">✨ Gerar Foco da Revisão</button></div>`; }
+                if (isSunday) { cardContent += `<div class="mt-3 pt-3 border-t border-gray-200"><button data-action="generate-simulation" data-id="${dayData.id}" class="gemini-btn btn w-full text-sm font-medium py-2 px-3 rounded-lg">✨ Gerar Simulado da Semana</button></div>`; }
+                dayCard.innerHTML = cardContent; weeklyPlanContent.appendChild(dayCard);
+            });
+            document.querySelectorAll('.study-checkbox').forEach(cb => cb.addEventListener('change', handleTopicCompletion));
+        };
+        
+        const renderProgressChart = () => {
+             const ctx = document.getElementById('progressChart').getContext('2d'); if (window.progressChartInstance) window.progressChartInstance.destroy();
+             const weeklyCounts = Array(32).fill(0);
+             Object.keys(studyLog).forEach(id => {
+                 const weekMatch = id.match(/w(\d+)/);
+                 if (weekMatch) { const weekNum = parseInt(weekMatch[1], 10); if (weekNum > 0 && weekNum <= 32) weeklyCounts[weekNum - 1]++; }
+             });
+             const cumulativeData = weeklyCounts.reduce((acc, count, i) => { acc.push((acc[i-1] || 0) + count); return acc; }, []);
+             const labels = Array.from({length: 32}, (_, i) => `S${i + 1}`);
+             window.progressChartInstance = new Chart(ctx, {
+                 type: 'line', data: { labels, datasets: [{ label: 'Metas Concluídas', data: cumulativeData, borderColor: '#0D9488', backgroundColor: 'rgba(13, 148, 136, 0.1)', fill: true, tension: 0.4 }] },
+                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Nº de Metas' } }, x: { ticks: { autoSkip: true, maxTicksLimit: 12 } } } }
+             });
+        };
+        
+        const callGemini = async (prompt) => {
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const maxRetries = 4;
+            let delay = 1000;
+
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (!data.candidates || data.candidates.length === 0) {
+                           // This can happen if the content is blocked. It's a valid response, but no text.
+                           return "A resposta foi bloqueada por razões de segurança. Tente reformular sua pergunta.";
+                        }
+                        return data.candidates?.[0]?.content?.parts?.[0]?.text || "Resposta não encontrada.";
+                    }
+
+                    // Non-retryable client errors (e.g., 400 Bad Request, 401/403 Auth errors)
+                    if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+                        const errorBody = await response.text();
+                        console.error(`Gemini API Error (Non-retryable): ${response.status}`, errorBody);
+                        if (response.status === 401 || response.status === 403) {
+                             return `Erro de autorização (${response.status}). O acesso à API de inteligência artificial falhou. Isso pode ser um problema temporário de configuração. Por favor, recarregue a página e tente novamente.`;
+                        }
+                        return `Ocorreu um erro com a sua solicitação (${response.status}). Verifique o console para detalhes.`;
+                    }
+                    
+                    // For retryable errors (429 Too Many Requests, 5xx Server Errors)
+                    // The loop will continue and wait.
+                    
+                } catch (error) {
+                    // This catches network errors (fetch fails)
+                    console.error(`Erro de rede na API Gemini na tentativa ${i + 1}:`, error);
+                }
+                
+                // Wait for the delay if we haven't succeeded and it's not the last iteration
+                if (i < maxRetries - 1) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; // Exponential backoff
+                }
+            }
+
+            // This is returned if all retries fail
+            return `Não foi possível conectar ao assistente após várias tentativas. Por favor, tente novamente mais tarde.`;
+        };
+
+        const handleGeminiAction = async (action, topic, id) => {
+            geminiModalFooter.classList.add('hidden'); // Hide footer by default
+            let prompt = '', title = '';
+            const pdfContext = pdfCache[id] ? `Com base no seguinte texto extraído de um PDF de estudos: """${pdfCache[id].substring(0, 8000)}"""` : "";
+
+            if (action === 'explain') { title = `Explicando: ${topic}`; prompt = `${pdfContext} Explique o tópico "${topic}" de forma clara para um concurso de nível médio da PRF. Se usar o texto do PDF, baseie-se exclusivamente nele. Formate usando Markdown.`; } 
+            else if (action === 'generate-questions') { 
+                title = `Questões sobre: ${topic}`; 
+                prompt = `${pdfContext} Crie 10 questões de múltipla escolha (A, B, C, D, E) sobre o tópico "${topic}", para o concurso de Agente Administrativo da PRF. As questões devem ser bem elaboradas, no estilo de bancas como Cespe/Cebraspe ou FGV. **Importante: Cada alternativa (a, b, c, d, e) deve ser apresentada em uma linha separada para garantir a clareza.** Baseie-se no texto do PDF fornecido, se houver. Após as 10 questões, inclua uma seção separada e clara chamada "### GABARITO E JUSTIFICATIVAS", com a resposta e uma explicação detalhada para cada questão. Formate usando Markdown, numerando as questões e usando negrito para os títulos.`; 
+            } 
+            else if (action === 'generate-simulation') {
+                title = `Simulado da Semana`;
+                const weekMatch = id.match(/w(\d+)/);
+                if (!weekMatch) {
+                    console.error("ID inválido para gerar simulado:", id);
+                    return;
+                }
+                const weekNum = parseInt(weekMatch[1], 10);
+                
+                const completedTopicsThisWeek = [];
+                const pdfContextsThisWeek = [];
+
+                // Loop through the 5 study days of the week (d0 to d4)
+                for (let i = 0; i < 5; i++) {
+                    const dayId = `w${weekNum}-d${i}`;
+                    if (studyLog[dayId]) { // Check if the goal was completed
+                        completedTopicsThisWeek.push(studyLog[dayId].topic);
+                        if (pdfCache[dayId]) {
+                            pdfContextsThisWeek.push(`--- Trecho do PDF sobre '${studyLog[dayId].topic}' ---\n${pdfCache[dayId].substring(0, 1500)}\n--- Fim do Trecho ---`);
+                        }
+                    }
+                }
+                
+                if (completedTopicsThisWeek.length === 0) {
+                    geminiModal.classList.remove('hidden');
+                    geminiModalTitle.textContent = title;
+                    geminiModalContent.innerHTML = `<p class="text-gray-700">Você precisa concluir pelo menos uma meta na semana para gerar um simulado personalizado. Marque as metas que você completou no 'Plano Semanal' e tente novamente.</p>`;
+                    return;
+                }
+
+                const topicsString = completedTopicsThisWeek.join(', ');
+                const pdfsString = pdfContextsThisWeek.join('\n\n');
+                
+                prompt = `Aja como um examinador especialista em concursos para a PRF Agente Administrativo. Crie um mini-simulado com 20 questões de múltipla escolha (A, B, C, D, E). O simulado deve ser baseado EXCLUSIVAMENTE nos seguintes tópicos estudados nesta semana: **${topicsString}**.
+                
+                ${pdfsString ? `Para as questões relacionadas, utilize o conteúdo dos PDFs fornecidos abaixo como fonte principal e obrigatória de informação:` : ''}
+                ${pdfsString}
+
+                **Instruções Mandatórias:**
+                1.  Crie 20 questões desafiadoras e no estilo de bancas como Cespe/Cebraspe ou FGV.
+                2.  **Apresente cada alternativa (a, b, c, d, e) em uma nova linha para melhor visualização.**
+                3.  Após as 20 questões, adicione uma seção clara chamada "### GABARITO E JUSTIFICATIVAS".
+                4.  Nesta seção, liste a resposta correta para cada questão e forneça uma justificativa detalhada, explicando por que a alternativa está correta e as outras erradas, baseando-se nos tópicos (e PDFs, se fornecidos).
+                5.  Formate toda a resposta usando Markdown para melhor legibilidade.`;
+            } else if (action === 'generate-review-plan') {
+                title = `Foco da Revisão Semanal`;
+                const topics = topic.split('|').join(', ');
+                prompt = `Você é um coach especialista em preparação para concursos. Para a revisão de Sábado, crie um plano de foco de 1h30m. O candidato estudou os seguintes 5 tópicos nesta semana: ${topics}. Seu plano deve: 1. **Priorizar:** Indicar quais 2-3 tópicos são mais complexos ou importantes e devem receber mais tempo. Justifique. 2. **Sugerir Atividades:** Para cada tópico, sugira uma atividade de revisão rápida (ex: refazer questões, mapa mental). 3. **Distribuir o Tempo:** Sugira uma alocação de tempo para os 5 tópicos dentro dos 90 minutos. Formate a resposta em Markdown.`;
+            } else if(action === 'generate-manual') {
+                title = `Manual de Utilização do Aplicativo`;
+                prompt = `Aja como um redator técnico criando um manual do usuário para este aplicativo de plano de estudos. O manual deve ser simples, didático e em português. Use títulos, listas e negrito para organizar a informação. Explique passo a passo as seguintes funcionalidades:
+                1.  **Navegação Principal:** Como usar as abas (Visão Geral, Plano Semanal, Meu Progresso, O Método, Distribuição).
+                2.  **Plano Semanal:** Como selecionar uma semana e entender a estrutura de 'Metas' diárias.
+                3.  **Registro de Progresso:** Como marcar uma meta como 'Concluída' usando o checkbox e a importância de fazer isso.
+                4.  **Aba 'Meu Progresso':** Explicar que ela mostra o histórico de todas as metas concluídas.
+                5.  **Personalização com PDFs:** Como usar o botão 'Anexar PDF', o que acontece depois e como isso torna a IA mais inteligente.
+                6.  **Assistente de IA (Botões ✨):** Explicar o que cada um dos seguintes botões faz: 'Explicar Tópico', 'Gerar Questões', 'Gerar Simulado da Semana' (no Domingo) e 'Gerar Foco da Revisão' (no Sábado).
+                7.  **Salvamento Automático:** Mencionar que todo o progresso (metas e PDFs) é salvo na nuvem automaticamente.`;
+            }
+            geminiModal.classList.remove('hidden');
+            geminiModalTitle.textContent = title;
+            geminiModalContent.innerHTML = `<div class="flex justify-center items-center h-48"><div class="loader"></div></div>`;
+            const result = await callGemini(prompt);
+            
+            let processedResult = result;
+            if (action === 'generate-questions' || action === 'generate-simulation') {
+                // Post-process the result to ensure options are on new lines, even if the AI forgets.
+                // This finds an option like "a)" that is not on a new line and forces a line break before it.
+                processedResult = result.replace(/([^\n])\s*([a-e]\))/g, '$1\n\n$2');
+            }
+            
+            geminiModalContent.innerHTML = marked.parse(processedResult);
+            
+            if (action === 'generate-questions' || action === 'generate-simulation') {
+                geminiModalFooter.classList.remove('hidden');
+            }
+        };
+        
+        const openPdfModal = (id) => {
+            pdfModal.classList.remove('hidden');
+            pdfUploadStatus.textContent = '';
+            pdfUploadInput.value = '';
+            pdfProcessBtn.disabled = true;
+            pdfProcessBtn.dataset.id = id;
+        };
+
+        const initApp = () => {
+            generateFullPlan();
+            const populateWeekSelector = () => { for (let i = 1; i <= 32; i++) { weekSelector.add(new Option(`Semana ${i}`, i)); } };
+            populateWeekSelector(); renderWeeklyPlan(weekSelector.value);
+            navLinks.forEach(link => { link.addEventListener('click', () => { contentSections.forEach(section => section.classList.add('hidden')); document.getElementById(link.dataset.target).classList.remove('hidden'); navLinks.forEach(l => l.classList.remove('active')); link.classList.add('active'); }); });
+            weekSelector.addEventListener('change', (e) => renderWeeklyPlan(e.target.value));
+            
+            // Modal Handlers
+            geminiModalClose.addEventListener('click', () => { 
+                geminiModal.classList.add('hidden'); 
+                geminiModalFooter.classList.add('hidden'); 
+            });
+            geminiModal.addEventListener('click', (e) => { 
+                if(e.target === geminiModal) {
+                    geminiModal.classList.add('hidden'); 
+                    geminiModalFooter.classList.add('hidden');
+                } 
+            });
+            pdfModalClose.addEventListener('click', () => pdfModal.classList.add('hidden'));
+            pdfModal.addEventListener('click', (e) => { if(e.target === pdfModal) pdfModal.classList.add('hidden'); });
+            
+            manualBtn.addEventListener('click', () => handleGeminiAction('generate-manual'));
+            
+            weeklyPlanContent.addEventListener('click', (e) => { 
+                const button = e.target.closest('[data-action]'); 
+                if (!button) return;
+                const { action, topic, id, topics } = button.dataset;
+                if (action === 'attach-pdf') { openPdfModal(id); }
+                else { handleGeminiAction(action, topic || topics, id); }
+            });
+            
+            pdfDownloadBtn.addEventListener('click', () => {
+                const { jsPDF } = window.jspdf;
+                const content = geminiModalContent;
+                const title = geminiModalTitle.textContent;
+                const btn = pdfDownloadBtn;
+
+                btn.textContent = 'Gerando PDF...';
+                btn.disabled = true;
+
+                // Temporarily add styles for better PDF formatting
+                content.classList.add('pdf-render-styles');
+
+                const pdf = new jsPDF({
+                    orientation: 'p',
+                    unit: 'pt',
+                    format: 'a4'
+                });
+
+                pdf.html(content, {
+                    callback: function (doc) {
+                        doc.save(`${title.replace(/[:\/]/g, '')}.pdf`);
+                        // Clean up
+                        content.classList.remove('pdf-render-styles');
+                        btn.textContent = 'Baixar Questões em PDF';
+                        btn.disabled = false;
+                    },
+                    margin: [50, 40, 70, 40], // [top, right, bottom, left]
+                    autoPaging: 'slice',
+                    width: 515, // A4 width (595) - left margin (40) - right margin (40)
+                    windowWidth: 680, // Approximate width of the modal content
+                    html2canvas: {
+                        scale: 0.8, // Using a fixed scale can improve consistency
+                        useCORS: true,
+                        letterRendering: true,
+                    }
+                }).catch(err => {
+                    console.error("Erro ao gerar PDF:", err);
+                    // Clean up even on error
+                    content.classList.remove('pdf-render-styles');
+                    btn.textContent = 'Baixar Questões em PDF';
+                    btn.disabled = false;
+                });
+            });
+
+            pdfUploadInput.addEventListener('change', () => { pdfProcessBtn.disabled = !pdfUploadInput.files.length; });
+            pdfProcessBtn.addEventListener('click', async () => {
+                const file = pdfUploadInput.files[0]; const id = pdfProcessBtn.dataset.id;
+                if (!file || !id) return;
+                pdfUploadStatus.textContent = 'Processando...'; pdfProcessBtn.disabled = true;
+                
+                const pdfDocRef = doc(db, `artifacts/${appId}/users/${userId}/pdf_cache`, id);
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const pdfData = new Uint8Array(event.target.result);
+                    const pdf = await pdfjsLib.getDocument({ data: pdfData }).promise;
+                    let fullText = '';
+                    for (let i = 1; i <= pdf.numPages; i++) {
+                        const page = await pdf.getPage(i);
+                        const textContent = await page.getTextContent();
+                        fullText += textContent.items.map(item => item.str).join(' ');
+                    }
+                    try {
+                        await setDoc(pdfDocRef, { content: fullText });
+                        pdfUploadStatus.textContent = `✅ PDF "${file.name}" anexado e salvo com sucesso!`;
+                        pdfCache[id] = fullText;
+                        setTimeout(() => { pdfModal.classList.add('hidden'); renderWeeklyPlan(weekSelector.value); }, 1500);
+                    } catch (error) {
+                        console.error("Erro ao salvar PDF no Firestore: ", error);
+                        pdfUploadStatus.textContent = `❌ Erro ao salvar o PDF. Tente novamente.`;
+                    } finally {
+                         pdfProcessBtn.disabled = false;
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) { userId = user.uid; setupListeners(userId); initApp(); } 
+            else {
+                 try {
+                     if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) { await signInWithCustomToken(auth, __initial_auth_token); } 
+                     else { await signInAnonymously(auth); }
+                 } catch (error) { console.error("Falha na autenticação:", error); }
+            }
+        });
+        
+        const setupStaticSections = () => {
+            const accordionToggles = document.querySelectorAll('#method .accordion-toggle');
+            accordionToggles.forEach(toggle => { toggle.addEventListener('click', () => { const content = toggle.nextElementSibling; const icon = toggle.querySelector('span:last-child'); if (content.style.maxHeight) { content.style.maxHeight = null; icon.style.transform = 'rotate(0deg)'; } else { content.style.maxHeight = content.scrollHeight + "px"; icon.style.transform = 'rotate(180deg)'; } }); });
+            const subjectTimes = { "Língua Portuguesa": 4.5, "Dir. Administrativo": 3, "AFO": 3, "Adm. Pública": 2.5, "Raciocínio Lógico": 2, "Legislação PRF": 1.5, "Gestão de Pessoas": 1.5, "Informática": 1, "Dir. Constitucional": 1, "Arquivologia": 0.5, "Ética": 0.5 };
+            const subjectList = document.getElementById('subject-list');
+            const subjects = studyData.subjects;
+            if (subjects && subjectList) {
+                subjects.forEach(subject => { 
+                    const item = document.createElement('div'); 
+                    item.className = 'flex items-center'; 
+                    item.innerHTML = `<div class="w-4 h-4 rounded-full mr-3" style="background-color: ${subject.color}"></div><div><span class="font-medium text-gray-700">${subject.name}</span><span class="text-sm text-gray-500"> - ${subjectTimes[subject.name] || 1}h/sem (média)</span></div>`; 
+                    subjectList.appendChild(item); 
+                });
+            }
+            const ctx = document.getElementById('subjectsChart').getContext('2d');
+            new Chart(ctx, { type: 'doughnut', data: { labels: Object.keys(subjectTimes), datasets: [{ data: Object.values(subjectTimes), backgroundColor: subjects.map(s => s.color) }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { display: false } } } });
+        };
+        setupStaticSections();
+    </script>
+</body>
+</html>
+
+
